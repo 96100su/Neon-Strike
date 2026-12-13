@@ -122,6 +122,12 @@ input{user-select:text;-webkit-user-select:text}
   <div class="links"><button id="mSnd">소리 켜짐</button><button id="mRank">랭킹</button><button id="mTut">튜토리얼</button></div>
 </div>
 
+<div class="panel hidden" id="nameBox">
+  <div class="sub">닉네임 정하기</div>
+  <div style="color:var(--dim);font-size:13px;margin:6px 0">랭킹에 표시돼요 · 한 번 정하면 계속 사용해요</div>
+  <div class="nick"><input id="nick" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="off"><button class="btn sm" id="nameOk">확인</button></div>
+  <div id="nameMsg" style="min-height:16px;font-size:12px;color:var(--dim);margin-top:6px"></div>
+</div>
 <div class="panel hidden" id="over">
   <div class="sub">GAME OVER</div>
   <div id="big">0</div>
@@ -131,7 +137,6 @@ input{user-select:text;-webkit-user-select:text}
     <div><b id="sTime">0:00</b><small>생존 시간</small></div>
     <div><b id="sKill">0</b><small>처치</small></div>
   </div>
-  <div class="nick"><input id="nick" maxlength="10" placeholder="닉네임" autocomplete="off"><button class="btn sm" id="submit">랭킹 등록</button></div>
   <div id="rankMsg"></div>
   <button class="btn" id="retry" style="margin-top:6px">다시 도전</button>
 </div>
@@ -309,7 +314,7 @@ function die(){
   sfx(180,.9,'sawtooth',.12,.15);sfx(90,1,'square',.08,.3);
 }
 function showOver(){
-  state='over';overDelay=.5;lastScore=score;$('submit').disabled=false;$('rankMsg').textContent='';$('nick').value=getName();
+  state='over';overDelay=.5;lastScore=score;$('rankMsg').textContent='';autoSubmit();
   const nb=score>best;
   if(nb){best=score;try{localStorage.setItem('ns_best',best)}catch(e){}}
   $('big').textContent=score.toLocaleString();
@@ -438,7 +443,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 addEventListener('blur',()=>{if(state==='play')paused=true;for(const k in keys)keys[k]=false;});
-$('play').addEventListener('click',()=>startGame());
+$('play').addEventListener('click',()=>{if(!getName()){askName();return;}startGame();});
 $('retry').addEventListener('click',()=>startGame());
 
 function judge(){const bt=beatNow(),fr=bt-Math.floor(bt);return Math.min(fr,1-fr)*spb;}
@@ -855,10 +860,14 @@ async function fetchBoard(){
     return {mode:'global',rows};
   }catch(e){return {mode:'local',rows:localBoard(),err:true};}
 }
+function getUid(){try{let u=localStorage.getItem('ns_uid');if(!u){u='u'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('ns_uid',u);}return u}catch(e){return 'u'+Math.random().toString(36).slice(2,12)}}
+function myBest(){try{return +localStorage.getItem('ns_myrank')||0}catch(e){return 0}}
 async function submitScore(n,s){
   saveLocal(n,s);
-  if(!RANK_URL)return false;
-  try{const r=await fetch(RANK_URL+'/scores.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({n,s,t:Date.now()})});return r.ok;}catch(e){return false;}
+  if(!RANK_URL)return 'local';
+  if(s<=myBest())return 'nobest';
+  try{const r=await fetch(RANK_URL+'/scores/'+getUid()+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({n,s,t:Date.now()})});
+    if(r.ok){try{localStorage.setItem('ns_myrank',String(s))}catch(e){}return 'ok';}return 'fail';}catch(e){return 'fail';}
 }
 async function openRank(hl){
   $('rank').classList.remove('hidden');
@@ -876,17 +885,25 @@ async function openRank(hl){
     li.appendChild(a);li.appendChild(b);li.appendChild(c);ul.appendChild(li);
   });
 }
-async function doSubmit(){
-  const n=$('nick').value.replace(/[<>]/g,'').trim().slice(0,10);
-  if(!n){$('rankMsg').textContent='닉네임을 입력해 주세요';return;}
-  try{localStorage.setItem('ns_name',n)}catch(e){}
-  $('submit').disabled=true;$('rankMsg').textContent='등록 중…';
-  const ok=await submitScore(n,lastScore);
-  $('rankMsg').textContent=RANK_URL?(ok?'등록 완료!':'서버 등록 실패 · 내 기기에만 저장됐어요'):'내 기기에 저장됐어요';
-  openRank({n,s:lastScore});
+async function autoSubmit(){
+  const n=getName(),sc=lastScore;
+  $('rankMsg').textContent='랭킹 확인 중…';
+  const r=await submitScore(n,sc);
+  $('rankMsg').textContent=r==='ok'?'내 최고 기록으로 랭킹에 반영됐어요!':r==='nobest'?'내 최고 기록은 아니에요 · 랭킹은 그대로예요':r==='fail'?'서버 연결 실패 · 내 기기에만 저장됐어요':'내 기기에 저장됐어요';
+  openRank({n,s:sc});
 }
-$('submit').addEventListener('click',e=>{e.stopPropagation();doSubmit();});
-$('nick').addEventListener('keydown',e=>{if(e.key==='Enter')doSubmit();e.stopPropagation();});
+function askName(){
+  $('menu').classList.add('hidden');
+  $('nick').value='';$('nameMsg').textContent='';$('nameBox').classList.remove('hidden');setTimeout(()=>$('nick').focus(),50);
+}
+function confirmName(){
+  const n=$('nick').value.replace(/[<>]/g,'').trim().slice(0,10);
+  if(!n){$('nameMsg').textContent='닉네임을 입력해 주세요';return;}
+  try{localStorage.setItem('ns_name',n)}catch(e){}
+  $('nameBox').classList.add('hidden');startGame();
+}
+$('nameOk').addEventListener('click',e=>{e.stopPropagation();confirmName();});
+$('nick').addEventListener('keydown',e=>{if(e.key==='Enter')confirmName();e.stopPropagation();});
 $('rankClose').addEventListener('click',e=>{e.stopPropagation();$('rank').classList.add('hidden');});
 $('mRank').addEventListener('click',()=>openRank());
 $('mSnd').addEventListener('click',e=>{e.stopPropagation();initAudio();setMute(!muted);});
