@@ -26,6 +26,10 @@ canvas{position:fixed;inset:0;display:block}
 #cbar{display:block;width:110px;height:3px;margin:3px auto 0;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
 #cbar b{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--a),var(--b));transform-origin:left}
 #pauseBtn{pointer-events:auto;background:none;border:1px solid rgba(255,255,255,.18);width:34px;height:34px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;padding:0}
+#offRow{display:flex;align-items:center;gap:12px;color:var(--ui)}
+#offRow .btn{min-width:44px;padding:8px 14px}
+#offTxt{min-width:130px;font-size:14px;letter-spacing:1px}
+#offHint{font-size:11px;color:var(--dim);margin-top:-8px}
 #cd{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px;font-weight:800;color:#fff;text-shadow:0 0 30px #27e0ff,0 0 70px #7c5cff;pointer-events:none;z-index:30}
 #cd.hidden{display:none}
 #pauseBtn i{display:block;width:3px;height:14px;border-radius:2px;background:var(--dim)}
@@ -132,6 +136,8 @@ input{user-select:text;-webkit-user-select:text}
 <div class="panel hidden" id="pausePanel">
   <div class="sub">PAUSED</div>
   <button class="btn" id="resume">계속하기</button>
+  <div id="offRow"><button id="offM" class="btn sm">−</button><span id="offTxt">박자 보정 0ms</span><button id="offP" class="btn sm">+</button></div>
+  <div id="offHint">늦게 눌러도 PERFECT가 안 뜨면 + · 일찍 눌러야 하면 −</div>
   <button class="btn sm" id="bgm" style="opacity:.9">BGM 켜짐</button>
   <button class="btn sm" id="sfx" style="opacity:.9">효과음 켜짐</button>
   <button class="btn sm" id="quit" style="opacity:.8">처음으로</button>
@@ -247,7 +253,8 @@ function segAtTime(t){let s=segs[0];for(const g of segs)if(g.t0<=t)s=g;return s;
 function segAtBeat(b){let s=segs[0];for(const g of segs)if(g.b0<=b)s=g;return s;}
 function timeOfBeat(b){const g=segAtBeat(b);return g.t0+(b-g.b0)*g.spb;}
 function beatAtWall(t){const g=segAtTime(t);return g.b0+(t-g.t0)/g.spb;}
-function beatNow(){const t=performance.now()/1000-lat,g=segAtTime(t);spb=g.spb;return g.b0+(t-g.t0)/g.spb;}
+let userOff=0;try{userOff=(+localStorage.getItem('ns_off')||0)/1000}catch(e){}
+function beatNow(){const t=performance.now()/1000-lat-userOff,g=segAtTime(t);spb=g.spb;return g.b0+(t-g.t0)/g.spb;}
 function resetTempo(){
   const nw=performance.now()/1000,t0=nw+.35,B=Math.ceil((beatAtWall(t0)+.01)/4)*4;
   segs.push({t0,b0:B,spb:60/BPM0});while(segs.length>8)segs.shift();
@@ -479,14 +486,14 @@ $('play').addEventListener('click',()=>{if(!getName()){askName();return;}startGa
 $('retry').addEventListener('click',()=>startGame());
 
 function judge(){const bt=beatNow(),fr=bt-Math.floor(bt);return Math.min(fr,1-fr)*spb;}
-function pwin(){return .085+.02*S.perfect;}
+function pwin(){return Math.min(spb*.28,.12+.02*S.perfect);}
 let pend=null;
 function tryDash(x,y){
   if(state!=='play'||paused)return;
   if(x===undefined){x=tgt.x;y=tgt.y;}
   if(P.dashCd>0){if(P.dashCd<.2)pend={x,y,t:performance.now()};return;}
   const bt=beatNow(),fr=bt-Math.floor(bt),d=Math.min(fr,1-fr)*spb,early=fr>.5;
-  const grade=d<=pwin()?2:d<=.17?1:0;
+  const grade=d<=pwin()?2:d<=Math.min(spb*.42,.24)?1:0;
   let dx=x-P.x,dy=y-P.y,m=Math.hypot(dx,dy);
   if(m<6){dx=Math.cos(P.ang);dy=Math.sin(P.ang);m=1;}
   P.ang=Math.atan2(dy,dx);
@@ -972,6 +979,10 @@ $('nick').addEventListener('keydown',e=>{if(e.key==='Enter')confirmName();e.stop
 $('rankClose').addEventListener('click',e=>{e.stopPropagation();$('rank').classList.add('hidden');});
 $('mRank').addEventListener('click',()=>openRank());
 $('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setPause(true);});
+function setOff(ms){ms=clamp(ms,-200,200);userOff=ms/1000;$('offTxt').textContent='박자 보정 '+(ms>0?'+':'')+ms+'ms';try{localStorage.setItem('ns_off',String(ms))}catch(e){}}
+setOff(Math.round(userOff*1000));
+$('offM').addEventListener('click',e=>{e.stopPropagation();setOff(Math.round(userOff*1000)-20);});
+$('offP').addEventListener('click',e=>{e.stopPropagation();setOff(Math.round(userOff*1000)+20);});
 $('bgm').addEventListener('click',e=>{e.stopPropagation();musicOn=!musicOn;$('bgm').textContent=musicOn?'BGM 켜짐':'BGM 꺼짐';});
 $('resume').addEventListener('click',e=>{e.stopPropagation();setPause(false);});
 $('quit').addEventListener('click',e=>{e.stopPropagation();paused=false;cdT=0;$('pausePanel').classList.add('hidden');$('cd').classList.add('hidden');if(ac){try{ac.resume()}catch(e){}}last=performance.now();tut=-1;$('tut').classList.add('off');reset();state='menu';$('hud').classList.add('off');$('lvl').classList.add('off');$('pick').classList.add('hidden');$('menu').classList.remove('hidden');});
