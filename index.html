@@ -362,13 +362,13 @@ const TYPES=[
 ];
 function spawn(type,x,y,instant){
   const T=TYPES[type];
-  E.push({type,x,y,vx:0,vy:0,r:T.r*U,hp:T.hp+(time>25&&T.hp>1?Math.floor((time-15)/25):0),maxhp:T.hp+(time>25&&T.hp>1?Math.floor((time-15)/25):0),h:T.h,spd:T.spd*U*1.2*(1+Math.min(1.5,time/90)),pts:T.pts,orb:T.orb,sp:instant?1:0,fl:0,ph:rnd(0,TAU),ang:rnd(0,TAU),dashId:-1});
+  E.push({type,x,y,vx:0,vy:0,r:T.r*U,hp:T.hp+(round>=4&&T.hp>1?Math.floor((round-2)/2):0),maxhp:T.hp+(round>=4&&T.hp>1?Math.floor((round-2)/2):0),h:T.h,spd:T.spd*U*Math.min(2.3,.92+.11*(round-1)+roundT*.002),pts:T.pts,orb:T.orb,sp:instant?1:0,fl:0,ph:rnd(0,TAU),ang:rnd(0,TAU),dashId:-1});
 }
 function spawnWave(){
   let type=0;const r=Math.random();
-  if(time>5&&r<.38)type=1;
-  if(time>10&&r>.72)type=3;
-  if(time>15&&r>.86)type=2;
+  if(round>=2&&r<Math.min(.4,.18+.06*round))type=1;
+  if(round>=3&&r>.74)type=3;
+  if(round>=4&&r>.88)type=2;
   let x=W/2,y=80,bd=-1;
   for(let k=0;k<24;k++){const cx=rnd(40,W-40),cy=rnd(70,H-70),d=Math.hypot(cx-P.x,cy-P.y);if(d>bd){bd=d;x=cx;y=cy;}if(d>300*U)break;}
   spawn(type,x,y);
@@ -561,10 +561,10 @@ function onBeat(){
   const btn=$('dashBtn');btn.classList.remove('b');void btn.offsetWidth;btn.classList.add('b');
   fireVolley(Math.min(7,2+S.multi),.1);
   if(tut<0){
-    if(rState==='fight')spawnAcc+=Math.min(8,2+time*.06)*(round%5===0?.45:1)*(round===1?.6:round===2?.8:1);
+    if(rState==='fight')spawnAcc+=Math.min(7,.8+.45*(round-1)+roundT*.012)*(round%5===0?.45:1);
     if(bossOn&&rState==='fight'&&beatCount%6===0&&E.length<60&&E.some(e=>e.type===4)){const b=E.find(e=>e.type===4);for(let k=0;k<3;k++){const a=rnd(0,TAU);spawn(0,clamp(b.x+Math.cos(a)*90*U,30,W-30),clamp(b.y+Math.sin(a)*90*U,60,H-40));}}
     while(spawnAcc>=1){spawnAcc--;if(E.length<110)spawnWave();}
-    if(beatCount%12===8&&time>8&&rState==='fight'&&round%5!==0)ringWave();
+    if(beatCount%12===8&&round>=3&&rState==='fight'&&round%5!==0)ringWave();
   }
 }
 function onHalf(){if(S.half>0)fireVolley(S.half,.14);}
