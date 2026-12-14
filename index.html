@@ -407,7 +407,6 @@ const CARDS=[
  {k:'perfect',n:'정박 마스터',d:'PERFECT 판정 확대 + 링 탄 증가',max:3,ic:'◈'},
  {k:'magnet',n:'자석',d:'오브 흡수 범위 증가',max:3,ic:'⊙'},
  {k:'combo',n:'콤보 유지',d:'콤보 유지 시간 +0.8초',max:2,ic:'✚'},
- {k:'maxhp',n:'강화 장갑',d:'최대 체력 +1 (체력 +1 회복)',max:2,ic:'♥',cond:()=>P.lvl>=5&&P.lvl-lastHealLv>=3&&Math.random()<.5},
  {k:'repair',n:'수리',d:'체력 1 회복',max:99,ic:'+',cond:()=>P.hp<P.maxhp&&P.lvl>=4&&P.lvl-lastHealLv>=3&&Math.random()<.5}
 ];
 function levelUp(){
