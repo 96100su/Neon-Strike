@@ -978,9 +978,15 @@ function myBest(){try{return +localStorage.getItem('ns_myrank')||0}catch(e){retu
 async function submitScore(n,s){
   saveLocal(n,s);
   if(!RANK_URL)return 'local';
-  if(s<=myBest())return 'nobest';
-  try{const r=await fetch(RANK_URL+'/scores/'+getUid()+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({n,s,r:lastRound,t:Date.now()})});
-    if(r.ok){try{localStorage.setItem('ns_myrank',String(s))}catch(e){}return 'ok';}return 'fail';}catch(e){return 'fail';}
+  const url=RANK_URL+'/scores/'+getUid()+'.json';
+  try{
+    let cur=null;
+    try{const g=await fetch(url);if(g.ok){const j=await g.json();if(j&&typeof j.s==='number')cur=j.s;}}catch(e){cur=myBest()||null;}
+    if(cur!==null&&s<=cur){try{localStorage.setItem('ns_myrank',String(cur))}catch(e){}return 'nobest';}
+    const r=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({n,s,r:lastRound,t:Date.now()})});
+    if(r.ok){try{localStorage.setItem('ns_myrank',String(s))}catch(e){}return 'ok';}
+    return 'fail';
+  }catch(e){return 'fail';}
 }
 async function openRank(hl){
   $('rank').classList.remove('hidden');
