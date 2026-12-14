@@ -522,7 +522,7 @@ let pend=null;
 function tryDash(x,y){
   if(state!=='play'||paused)return;
   if(x===undefined){
-    if(ctl==='move'){const v=moveVec();if(v.x||v.y)lastMoveAng=Math.atan2(v.y,v.x);x=P.x+Math.cos(lastMoveAng)*200;y=P.y+Math.sin(lastMoveAng)*200;}
+    if(ctl==='move'){x=P.x+Math.cos(P.ang)*200;y=P.y+Math.sin(P.ang)*200;}
     else{x=tgt.x;y=tgt.y;}
   }
   if(P.dashCd>0){if(P.dashCd<.2)pend={x,y,t:performance.now()};return;}
@@ -910,7 +910,7 @@ const TUT=[
  ['능력 선택','초록 오브를 모으면 레벨업! 카드 3장 중 하나를 탭해 고르세요.'],
  ['준비 완료!','템포는 점점 빨라져요. 살아남으세요!']
 ];
-function t0text(){return ctl==='move'?'화면을 누른 채 끌면 배가 움직여요. 다른 손가락으로 탭하면 대시! 돌진 중엔 피하고 적도 벨 수 있어요.':'화면을 탭하면 그 방향으로 돌진해요. 돌진 중에는 공격을 피하고 적도 벨 수 있어요. 반짝이는 곳을 탭해 보세요.';}
+function t0text(){return ctl==='move'?'화면을 누른 채 끌면 배가 움직여요. 다른 손가락으로 탭하면 배의 화살표 방향으로 대시! 돌진 중엔 피하고 적도 벨 수 있어요.':'화면을 탭하면 그 방향으로 돌진해요. 돌진 중에는 공격을 피하고 적도 벨 수 있어요. 반짝이는 곳을 탭해 보세요.';}
 function newMark(){let x,y,n=0;do{x=rnd(60,W-60);y=rnd(130,H-90);n++}while(Math.hypot(x-P.x,y-P.y)<180*U&&n<20);tutMark={x,y};}
 function beginTut(i){
   tut=i;tutT=0;tutSpawned=false;tutDashes=0;tutPerf=0;tutWait=0;tutK0=kills;tutMark=null;
@@ -1024,7 +1024,7 @@ function setOff(ms){ms=clamp(ms,-200,200);userOff=ms/1000;$('offTxt').textConten
 setOff(Math.round(userOff*1000));
 $('offM').addEventListener('click',e=>{e.stopPropagation();setOff(Math.round(userOff*1000)-20);});
 $('offP').addEventListener('click',e=>{e.stopPropagation();setOff(Math.round(userOff*1000)+20);});
-const HINTS={move:'자동 사격 · <b>끌어서 이동</b>, <b>다른 손가락 탭 = 대시</b><br>링이 가장 작아질 때 대시 = <b style="color:#ffd84d">PERFECT</b> 보너스<br>템포는 점점 빨라져요 · 레벨업마다 능력 선택',tap:'자동 사격 · <b>탭한 방향으로 돌진</b>해서 피하고 베요<br>링이 가장 작아질 때 탭 = <b style="color:#ffd84d">PERFECT</b> 보너스<br>템포는 점점 빨라져요 · 레벨업마다 능력 선택'};
+const HINTS={move:'자동 사격 · <b>끌어서 이동</b>, <b>다른 손가락 탭 = 화살표 방향 대시</b><br>링이 가장 작아질 때 대시 = <b style="color:#ffd84d">PERFECT</b> 보너스<br>템포는 점점 빨라져요 · 레벨업마다 능력 선택',tap:'자동 사격 · <b>탭한 방향으로 돌진</b>해서 피하고 베요<br>링이 가장 작아질 때 탭 = <b style="color:#ffd84d">PERFECT</b> 보너스<br>템포는 점점 빨라져요 · 레벨업마다 능력 선택'};
 function setCtl(c){ctl=c;stick.id=null;$('ctlBtn').textContent=c==='move'?'조작: 이동 + 대시':'조작: 탭 대시';$('hintTxt').innerHTML=HINTS[c];try{localStorage.setItem('ns_ctl',c)}catch(e){}}
 setCtl(ctl);
 $('ctlBtn').addEventListener('click',e=>{e.stopPropagation();setCtl(ctl==='move'?'tap':'move');});
