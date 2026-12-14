@@ -233,7 +233,7 @@ function playStep(st,at){
   if(time>14&&(s%4===1||s%4===3))tone(at,CHORD[bar][(s>>1)%3]*2,.12,'square',.022,.9,2400);
   if(s===0)for(const f of CHORD[bar])tone(at,f,spb*3.6,'triangle',.018);
 }
-function startMusic(){if(mTimer||!ac)return;mStep=Math.ceil(beatAtWall(performance.now()/1000)*4);mTimer=setInterval(sched,40);}
+function startMusic(){if(mTimer||!ac)return;mTimer=setInterval(sched,40);}
 function sched(){
   if(!ac||muted)return;
   const nw=performance.now()/1000,off=ac.currentTime-nw,on=!paused&&(state==='play'||state==='pick'||state==='dying');
@@ -245,8 +245,9 @@ function timeOfBeat(b){const g=segAtBeat(b);return g.t0+(b-g.b0)*g.spb;}
 function beatAtWall(t){const g=segAtTime(t);return g.b0+(t-g.t0)/g.spb;}
 function beatNow(){const t=performance.now()/1000-lat,g=segAtTime(t);spb=g.spb;return g.b0+(t-g.t0)/g.spb;}
 function resetTempo(){
-  const nw=performance.now()/1000,B=Math.ceil(beatAtWall(nw)+2),t=timeOfBeat(B);
-  segs.push({t0:t,b0:B,spb:60/BPM0});while(segs.length>8)segs.shift();
+  const nw=performance.now()/1000,t0=nw+.35,B=Math.ceil((beatAtWall(t0)+.01)/4)*4;
+  segs.push({t0,b0:B,spb:60/BPM0});while(segs.length>8)segs.shift();
+  mStep=B*4;
 }
 function planTempo(step){
   const last=segs[segs.length-1],nw=performance.now()/1000;
