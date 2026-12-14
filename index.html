@@ -366,8 +366,8 @@ function spawnWave(){
   if(time>5&&r<.38)type=1;
   if(time>10&&r>.72)type=3;
   if(time>15&&r>.86)type=2;
-  let x,y,tries=0;
-  do{x=rnd(40,W-40);y=rnd(70,H-70);tries++}while(Math.hypot(x-P.x,y-P.y)<260*U&&tries<12);
+  let x=W/2,y=80,bd=-1;
+  for(let k=0;k<24;k++){const cx=rnd(40,W-40),cy=rnd(70,H-70),d=Math.hypot(cx-P.x,cy-P.y);if(d>bd){bd=d;x=cx;y=cy;}if(d>300*U)break;}
   spawn(type,x,y);
 }
 function killEnemy(e,byDash){
@@ -428,7 +428,7 @@ function setPause(v){
   if(v&&state!=='play')return;
   paused=v;$('pausePanel').classList.toggle('hidden',!v);
   if(ac){try{v?ac.suspend():ac.resume()}catch(e){}}
-  if(!v)last=performance.now();
+  if(!v){last=performance.now();P.inv=Math.max(P.inv,1.8);}
 }
 let pickAt=0,lastHealLv=0;
 function choose(c){
@@ -438,7 +438,7 @@ function choose(c){
   else{S[c.k]++;if(c.k==='combo')COMBO_T=2.4+S.combo*.8;}
   updateHP();
   state='play';$('pick').classList.add('hidden');if(tut>=0)$('tut').classList.remove('off');
-  P.inv=Math.max(P.inv,.9);lastBi=-1;lastHi=-1;if(tut===3)beginTut(4);
+  P.inv=Math.max(P.inv,1.6);lastBi=-1;lastHi=-1;if(tut===3)beginTut(4);
   sfx(520,.2,'triangle',.08,1.8);
 }
 
