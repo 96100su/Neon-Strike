@@ -379,7 +379,12 @@ function spawnWave(){
   if(round>=3&&r>.74)type=3;
   if(round>=4&&r>.88)type=2;
   let x=W/2,y=80,bd=-1;
-  for(let k=0;k<24;k++){const cx=rnd(40,W-40),cy=rnd(70,H-70),d=Math.hypot(cx-P.x,cy-P.y);if(d>bd){bd=d;x=cx;y=cy;}if(d>300*U)break;}
+  for(let k=0;k<30;k++){
+    const a=rnd(0,TAU),rr=rnd(150,250)*U,cx=P.x+Math.cos(a)*rr,cy=P.y+Math.sin(a)*rr;
+    if(cx<30||cx>W-30||cy<70||cy>H-50)continue;
+    const d=Math.hypot(cx-P.x,cy-P.y);if(d>bd){bd=d;x=cx;y=cy;}break;
+  }
+  if(bd<0){const a=rnd(0,TAU);x=clamp(P.x+Math.cos(a)*170*U,30,W-30);y=clamp(P.y+Math.sin(a)*170*U,70,H-50);}
   spawn(type,x,y);
 }
 function killEnemy(e,byDash){
