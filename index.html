@@ -661,7 +661,7 @@ function update(dt,rdt){
     else if(Math.hypot(P.vx,P.vy)>50)aim=Math.atan2(P.vy,P.vx);
     let da=aim-P.ang;da=Math.atan2(Math.sin(da),Math.cos(da));P.ang+=da*damp(18,dt);
     // 콤보
-    if(combo>0){comboT-=dt;if(comboT<=0){combo=0;mult=1;}}
+    if(combo>0&&rState==='fight'){comboT-=dt;if(comboT<=0){combo=0;mult=1;}}
     // 대시 잔상
     if(P.dash>0){for(let i=0;i<2;i++)PT.push({x:P.x+rnd(-4,4),y:P.y+rnd(-4,4),vx:rnd(-30,30),vy:rnd(-30,30),life:0,max:.35,h:190+rnd(-20,40),s:7*U});}
     else if(Math.hypot(P.vx,P.vy)>120){PT.push({x:P.x-P.vx*.012,y:P.y-P.vy*.012,vx:rnd(-20,20),vy:rnd(-20,20),life:0,max:.3,h:210,s:3.5*U});}
