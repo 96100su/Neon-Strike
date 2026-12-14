@@ -574,7 +574,7 @@ function fireVolley(n,sp){
   sfx(720+Math.random()*60,.07,'square',.02,.5,'shot');
 }
 let round=1,roundT=0,rState='fight',brk=0,bossOn=false,pickPend=false,lastRound=1;
-const ROUND_LEN=40;
+const ROUND_LEN=30;
 function startRound(){
   rState='fight';roundT=0;bossOn=false;
   if(round%5===0){
@@ -595,7 +595,7 @@ function roundUpdate(dt){
   if(rState==='fight'){
     roundT+=dt;
     if(round%5===0){if(bossOn&&!E.some(e=>e.type===4))endRound();}
-    else if(roundT>=ROUND_LEN)endRound();
+    else if(roundT>=(round===1?20:ROUND_LEN))endRound();
   }else{
     brk-=dt;
     if(pickPend&&brk<2.3){pickPend=false;openPick();}
