@@ -25,6 +25,8 @@ canvas{position:fixed;inset:0;display:block}
 @keyframes pop{from{transform:scale(1.5)}to{transform:scale(1)}}
 #cbar{display:block;width:110px;height:3px;margin:3px auto 0;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
 #cbar b{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--a),var(--b));transform-origin:left}
+#pauseBtn{pointer-events:auto;background:none;border:1px solid rgba(255,255,255,.18);color:var(--dim);width:34px;height:34px;border-radius:10px;font-size:11px;letter-spacing:-1px;cursor:pointer}
+.rbtns{display:flex;gap:8px;pointer-events:none}
 #snd{pointer-events:auto;background:none;border:1px solid rgba(255,255,255,.18);color:var(--dim);width:34px;height:34px;border-radius:10px;font-size:15px;cursor:pointer;transition:.2s}
 #snd:hover{color:#fff;border-color:rgba(255,255,255,.5)}
 #lvl{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);width:min(340px,70vw);pointer-events:none;transition:opacity .4s}
@@ -109,7 +111,7 @@ input{user-select:text;-webkit-user-select:text}
     <div id="bpm">♩ 88</div>
     <div id="combo"><span id="mult">x1</span><span id="cbar"><b></b></span></div>
   </div>
-  <button id="snd" title="소리 (M)">♪</button>
+  <div class="rbtns"><button id="pauseBtn" title="일시정지 (P)" aria-label="일시정지">❚❚</button><button id="snd" title="소리 (M)">♪</button></div>
 </div>
 <div id="lvl" class="off"><div class="bar"><b></b></div><span id="lvtxt">LV 1</span></div>
 <button id="dashBtn">DASH</button>
@@ -123,6 +125,11 @@ input{user-select:text;-webkit-user-select:text}
   <div class="links"><button id="mSnd">소리 켜짐</button><button id="mRank">랭킹</button><button id="mTut">튜토리얼</button></div>
 </div>
 
+<div class="panel hidden" id="pausePanel">
+  <div class="sub">PAUSED</div>
+  <button class="btn" id="resume">계속하기</button>
+  <button class="btn sm" id="quit" style="opacity:.8">처음으로</button>
+</div>
 <div class="panel hidden" id="nameBox">
   <div class="sub">닉네임 정하기</div>
   <div style="color:var(--dim);font-size:13px;margin:6px 0">랭킹에 표시돼요 · 한 번 정하면 계속 사용해요</div>
@@ -226,7 +233,7 @@ function playStep(st,at){
 function startMusic(){if(mTimer||!ac)return;mStep=Math.ceil(beatAtWall(performance.now()/1000)*4);mTimer=setInterval(sched,40);}
 function sched(){
   if(!ac||muted)return;
-  const nw=performance.now()/1000,off=ac.currentTime-nw,on=(state==='play'||state==='pick'||state==='dying');
+  const nw=performance.now()/1000,off=ac.currentTime-nw,on=!paused&&(state==='play'||state==='pick'||state==='dying');
   while(timeOfBeat(mStep/4)<nw+.2){const tw=timeOfBeat(mStep/4);if(on&&tw>=nw-.04)playStep(mStep,tw+off);mStep++;}
 }
 function segAtTime(t){let s=segs[0];for(const g of segs)if(g.t0<=t)s=g;return s;}
@@ -328,7 +335,7 @@ function showOver(){
   $('hud').classList.add('off');$('lvl').classList.add('off');$('dashBtn').classList.remove('show');
 }
 function hurt(){
-  P.hp--;P.inv=1.5;updateHP();
+  P.hp--;P.inv=1.1;updateHP();
   combo=Math.floor(combo/2);mult=1+Math.min(9,Math.floor(combo/4));
   addShake(16);freeze=.09;flash=.4;flashH=345;
   burst(P.x,P.y,345,34,380*U,3*U,.7);ring(P.x,P.y,180*U,345,.45,4,26);
@@ -346,13 +353,13 @@ const TYPES=[
 ];
 function spawn(type,x,y,instant){
   const T=TYPES[type];
-  E.push({type,x,y,vx:0,vy:0,r:T.r*U,hp:T.hp+(time>45&&T.hp>1?Math.floor((time-30)/40):0),maxhp:T.hp+(time>45&&T.hp>1?Math.floor((time-30)/40):0),h:T.h,spd:T.spd*U*1.05*(1+Math.min(1.3,time/110)),pts:T.pts,orb:T.orb,sp:instant?1:0,fl:0,ph:rnd(0,TAU),ang:rnd(0,TAU),dashId:-1});
+  E.push({type,x,y,vx:0,vy:0,r:T.r*U,hp:T.hp+(time>25&&T.hp>1?Math.floor((time-15)/25):0),maxhp:T.hp+(time>25&&T.hp>1?Math.floor((time-15)/25):0),h:T.h,spd:T.spd*U*1.2*(1+Math.min(1.5,time/90)),pts:T.pts,orb:T.orb,sp:instant?1:0,fl:0,ph:rnd(0,TAU),ang:rnd(0,TAU),dashId:-1});
 }
 function spawnWave(){
   let type=0;const r=Math.random();
-  if(time>8&&r<.3)type=1;
-  if(time>15&&r>.8)type=3;
-  if(time>22&&r>.9)type=2;
+  if(time>5&&r<.38)type=1;
+  if(time>10&&r>.72)type=3;
+  if(time>15&&r>.86)type=2;
   let x,y,tries=0;
   do{x=rnd(40,W-40);y=rnd(70,H-70);tries++}while(Math.hypot(x-P.x,y-P.y)<260*U&&tries<12);
   spawn(type,x,y);
@@ -410,6 +417,12 @@ function openPick(){
   pickAt=performance.now()+1000;box.classList.add('lock');setTimeout(()=>box.classList.remove('lock'),1000);
   $('pick').classList.remove('hidden');
 }
+function setPause(v){
+  if(v&&state!=='play')return;
+  paused=v;$('pausePanel').classList.toggle('hidden',!v);
+  if(ac){try{v?ac.suspend():ac.resume()}catch(e){}}
+  if(!v)last=performance.now();
+}
 let pickAt=0;
 function choose(c){
   if(state!=='pick'||performance.now()<pickAt)return;
@@ -441,11 +454,11 @@ addEventListener('keydown',e=>{
   if(k==='enter'&&(state==='menu'||(state==='over'&&overDelay<=0)))startGame();
   if(k==='m'){initAudio();setMute(!muted);}
   if(state==='pick'&&(k==='1'||k==='2'||k==='3')&&curPicks[+k-1])choose(curPicks[+k-1]);
-  if((k==='p'||k==='escape')&&state==='play')paused=!paused;
+  if((k==='p'||k==='escape')&&(state==='play'||paused))setPause(!paused);
   if(k.startsWith('arrow'))e.preventDefault();
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
-addEventListener('blur',()=>{if(state==='play')paused=true;for(const k in keys)keys[k]=false;});
+addEventListener('blur',()=>{if(state==='play')setPause(true);for(const k in keys)keys[k]=false;});
 $('play').addEventListener('click',()=>{if(!getName()){askName();return;}startGame();});
 $('retry').addEventListener('click',()=>startGame());
 
@@ -504,14 +517,14 @@ function onBeat(){
   fireVolley(Math.min(7,2+S.multi),.1);
   if(tut<0&&beatCount%16===0)planTempo();
   if(tut<0){
-    spawnAcc+=Math.min(6,1.4+time*.045);
+    spawnAcc+=Math.min(8,2+time*.06);
     while(spawnAcc>=1){spawnAcc--;if(E.length<110)spawnWave();}
-    if(beatCount%16===12&&time>10)ringWave();
+    if(beatCount%12===8&&time>8)ringWave();
   }
 }
 function onHalf(){if(S.half>0)fireVolley(S.half,.14);}
 function ringWave(){
-  const n=11,R=Math.min(W,H)*.38;
+  const n=14,R=Math.min(W,H)*.38;
   for(let i=0;i<n;i++){const a=i/n*TAU;spawn(0,clamp(P.x+Math.cos(a)*R,30,W-30),clamp(P.y+Math.sin(a)*R,60,H-60));}
   popText(W/2,H*.3,'INCOMING',340,16);sfx(200,.4,'sawtooth',.05,2);
 }
@@ -910,6 +923,9 @@ $('nameOk').addEventListener('click',e=>{e.stopPropagation();confirmName();});
 $('nick').addEventListener('keydown',e=>{if(e.key==='Enter')confirmName();e.stopPropagation();});
 $('rankClose').addEventListener('click',e=>{e.stopPropagation();$('rank').classList.add('hidden');});
 $('mRank').addEventListener('click',()=>openRank());
+$('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setPause(true);});
+$('resume').addEventListener('click',e=>{e.stopPropagation();setPause(false);});
+$('quit').addEventListener('click',e=>{e.stopPropagation();setPause(false);tut=-1;$('tut').classList.add('off');reset();state='menu';$('hud').classList.add('off');$('lvl').classList.add('off');$('pick').classList.add('hidden');$('menu').classList.remove('hidden');});
 $('mSnd').addEventListener('click',e=>{e.stopPropagation();initAudio();setMute(!muted);});
 ['pointerdown','touchend','keydown'].forEach(ev=>addEventListener(ev,()=>initAudio(),{passive:true}));
 $('mTut').addEventListener('click',()=>startTutorial());
