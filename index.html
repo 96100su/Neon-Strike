@@ -370,7 +370,7 @@ const TYPES=[
 ];
 function spawn(type,x,y,instant){
   const T=TYPES[type];
-  E.push({type,x,y,vx:0,vy:0,r:T.r*U,hp:T.hp+(round>=4&&T.hp>1?Math.floor((round-2)/2):0),maxhp:T.hp+(round>=4&&T.hp>1?Math.floor((round-2)/2):0),h:T.h,spd:T.spd*U*Math.min(2.3,.92+.11*(round-1)+roundT*.002),pts:T.pts,orb:T.orb,sp:instant?1:0,fl:0,ph:rnd(0,TAU),ang:rnd(0,TAU),dashId:-1});
+  E.push({type,x,y,vx:0,vy:0,r:T.r*U,hp:T.hp+(round>=4&&T.hp>1?Math.floor((round-2)/2):0),maxhp:T.hp+(round>=4&&T.hp>1?Math.floor((round-2)/2):0),h:T.h,spd:T.spd*U*Math.min(2.6,(.92+.12*(round-1)+roundT*.003)*(ctl==='move'?1.15:1)),pts:T.pts,orb:T.orb,sp:instant?1:0,fl:0,ph:rnd(0,TAU),ang:rnd(0,TAU),dashId:-1});
 }
 function spawnWave(){
   let type=0;const r=Math.random();
@@ -602,7 +602,7 @@ function onBeat(){
   const btn=$('dashBtn');btn.classList.remove('b');void btn.offsetWidth;btn.classList.add('b');
   fireVolley(Math.min(7,2+S.multi),.1);
   if(tut<0){
-    if(rState==='fight')spawnAcc+=Math.min(7,.8+.45*(round-1)+roundT*.012)*(round%5===0?.45:1);
+    if(rState==='fight')spawnAcc+=Math.min(10,(.9+.55*(round-1)+roundT*.016)*(ctl==='move'?1.35:1))*(round%5===0?.5:1);
     if(bossOn&&rState==='fight'&&beatCount%6===0&&E.length<60&&E.some(e=>e.type===4)){const b=E.find(e=>e.type===4);for(let k=0;k<3;k++){const a=rnd(0,TAU);spawn(0,clamp(b.x+Math.cos(a)*90*U,30,W-30),clamp(b.y+Math.sin(a)*90*U,60,H-40));}}
     while(spawnAcc>=1){spawnAcc--;if(E.length<110)spawnWave();}
     if(beatCount%12===8&&round>=3&&rState==='fight'&&round%5!==0)ringWave();
@@ -635,7 +635,7 @@ function update(dt,rdt){
     let dvx=0,dvy=0,ax=0,ay=0;const DR=220*U;
     for(const e of E){if(e.sp<1)continue;const ex=P.x-e.x,ey=P.y-e.y,d2=ex*ex+ey*ey;if(d2<DR*DR&&d2>1){const d=Math.sqrt(d2),w=1-d/DR;ax+=ex/d*w;ay+=ey/d*w;}}
     const am=Math.hypot(ax,ay);if(am>.01){const k2=Math.min(1,am);dvx=ax/am*k2*70*U;dvy=ay/am*k2*70*U;}
-    if(ctl==='move'){const v=moveVec();dvx=v.x*270*U;dvy=v.y*270*U;if(v.x||v.y)lastMoveAng=Math.atan2(v.y,v.x);}
+    if(ctl==='move'){const v=moveVec();dvx=v.x*240*U;dvy=v.y*240*U;if(v.x||v.y)lastMoveAng=Math.atan2(v.y,v.x);}
     if(P.dash>0){P.dash-=dt;if(P.dash<=0){P.vx*=.3;P.vy*=.3;if(S.boom>0&&P.dashDmg>0)dashBoom();}}
     else{const k=damp(14,dt);P.vx+=(dvx-P.vx)*k;P.vy+=(dvy-P.vy)*k;}
     P.x+=P.vx*dt;P.y+=P.vy*dt;
