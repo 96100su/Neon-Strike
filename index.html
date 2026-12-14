@@ -537,15 +537,15 @@ function tryDash(x,y){
   P.dashDmg=grade===2?3:grade===1?2:1;
   const cm=1-.15*S.dashcd;
   if(grade===2){
-    P.inv=Math.max(P.inv,.32);P.dashCd=spb*.8*cm;
+    P.inv=Math.max(P.inv,.3);P.dashCd=spb*.9*cm;
     combo+=2;comboT=COMBO_T;mult=1+Math.min(9,Math.floor(combo/4));score+=50;
     fireRing(8+2*S.multi+4*S.perfect);ring(P.x,P.y,150*U,48,.4,4,26);popText(P.x,P.y-36*U,'PERFECT',48,19);
     addShake(8);sfx(880,.3,'triangle',.09,2);sfx(1320,.25,'sine',.05,1.5);
   }else if(grade===1){
-    P.inv=Math.max(P.inv,.2);P.dashCd=spb*1.2*cm;
+    P.inv=Math.max(P.inv,.14);P.dashCd=spb*1.5*cm;
     fireRing(4+2*S.multi);popText(P.x,P.y-36*U,'GOOD',190,15);addShake(5);sfx(240,.25,'sawtooth',.07,3);
   }else{
-    P.inv=Math.max(P.inv,.12);P.dashCd=spb*1.8*cm;popText(P.x,P.y-36*U,'DASH',215,13);sfx(120,.2,'sawtooth',.06,.6);
+    P.inv=Math.max(P.inv,.05);P.dashCd=spb*2.8*cm;popText(P.x,P.y-36*U,'DASH',215,13);sfx(120,.2,'sawtooth',.06,.6);
   }
   if(tut>=0)P.dashCd=spb*.7;
   P.dashMax=P.dashCd;
