@@ -302,7 +302,7 @@ function reset(){
   time=0;score=0;dispScore=0;kills=0;combo=0;comboT=0;mult=1;spawnAcc=0;shake=0;freeze=0;flash=0;slow=1;
   Object.assign(P,{x:W/2,y:H*.62,vx:0,vy:0,hp:3,maxhp:3,dashMax:1,dashDmg:0,inv:1.6,dash:0,dashCd:0,ang:-Math.PI/2,fire:.3,lvl:1,orbs:0});
   tgt.x=P.x;tgt.y=P.y;
-  for(const k in S)S[k]=0;COMBO_T=2.4;lastBi=-1;lastHi=-1;beatCount=0;resetTempo();
+  for(const k in S)S[k]=0;lastHealLv=0;COMBO_T=2.4;lastBi=-1;lastHi=-1;beatCount=0;resetTempo();
   updateHP();
 }
 function startGame(skip){
@@ -389,8 +389,8 @@ const CARDS=[
  {k:'perfect',n:'정박 마스터',d:'PERFECT 판정 확대 + 링 탄 증가',max:3,ic:'◈'},
  {k:'magnet',n:'자석',d:'오브 흡수 범위 증가',max:3,ic:'⊙'},
  {k:'combo',n:'콤보 유지',d:'콤보 유지 시간 +0.8초',max:2,ic:'✚'},
- {k:'maxhp',n:'강화 장갑',d:'최대 체력 +1, 전부 회복',max:2,ic:'♥'},
- {k:'repair',n:'수리',d:'체력 1 회복',max:99,ic:'+',cond:()=>P.hp<P.maxhp}
+ {k:'maxhp',n:'강화 장갑',d:'최대 체력 +1 (체력 +1 회복)',max:2,ic:'♥',cond:()=>P.lvl>=5&&P.lvl-lastHealLv>=3&&Math.random()<.5},
+ {k:'repair',n:'수리',d:'체력 1 회복',max:99,ic:'+',cond:()=>P.hp<P.maxhp&&P.lvl>=4&&P.lvl-lastHealLv>=3&&Math.random()<.5}
 ];
 function levelUp(){
   P.lvl++;P.orbs=0;
@@ -423,11 +423,11 @@ function setPause(v){
   if(ac){try{v?ac.suspend():ac.resume()}catch(e){}}
   if(!v)last=performance.now();
 }
-let pickAt=0;
+let pickAt=0,lastHealLv=0;
 function choose(c){
   if(state!=='pick'||performance.now()<pickAt)return;
-  if(c.k==='repair'){P.hp=Math.min(P.maxhp,P.hp+1);}
-  else if(c.k==='maxhp'){S.maxhp++;P.maxhp++;P.hp=P.maxhp;}
+  if(c.k==='repair'){P.hp=Math.min(P.maxhp,P.hp+1);lastHealLv=P.lvl;}
+  else if(c.k==='maxhp'){S.maxhp++;P.maxhp++;P.hp=Math.min(P.maxhp,P.hp+1);lastHealLv=P.lvl;}
   else{S[c.k]++;if(c.k==='combo')COMBO_T=2.4+S.combo*.8;}
   updateHP();
   state='play';$('pick').classList.add('hidden');if(tut>=0)$('tut').classList.remove('off');
