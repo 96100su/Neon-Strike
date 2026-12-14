@@ -112,7 +112,7 @@ input{user-select:text;-webkit-user-select:text}
     <div id="bpm">♩ 88</div>
     <div id="combo"><span id="mult">x1</span><span id="cbar"><b></b></span></div>
   </div>
-  <div class="rbtns"><button id="pauseBtn" title="일시정지 (P)" aria-label="일시정지"><i></i><i></i></button><button id="snd" title="소리 (M)">♪</button></div>
+  <div class="rbtns"><button id="pauseBtn" title="일시정지 (P)" aria-label="일시정지"><i></i><i></i></button></div>
 </div>
 <div id="lvl" class="off"><div class="bar"><b></b></div><span id="lvtxt">LV 1</span></div>
 <button id="dashBtn">DASH</button>
@@ -123,13 +123,14 @@ input{user-select:text;-webkit-user-select:text}
   <button class="btn" id="play">시작하기</button>
   <div style="color:#ffd84d;font-size:14px;letter-spacing:1px;margin-top:2px">소리를 켜고 플레이하세요 · 박자 게임이에요</div>
   <div class="hint">자동 사격 · <b>탭한 방향으로 돌진</b>해서 피하고 베요<br>링이 가장 작아질 때 탭 = <b style="color:#ffd84d">PERFECT</b> 보너스<br>템포는 점점 빨라져요 · 레벨업마다 능력 선택</div>
-  <div class="links"><button id="mSnd">소리 켜짐</button><button id="mRank">랭킹</button><button id="mTut">튜토리얼</button></div>
+  <div class="links"><button id="mRank">랭킹</button><button id="mTut">튜토리얼</button></div>
 </div>
 
 <div class="panel hidden" id="pausePanel">
   <div class="sub">PAUSED</div>
   <button class="btn" id="resume">계속하기</button>
   <button class="btn sm" id="bgm" style="opacity:.9">BGM 켜짐</button>
+  <button class="btn sm" id="sfx" style="opacity:.9">효과음 켜짐</button>
   <button class="btn sm" id="quit" style="opacity:.8">처음으로</button>
 </div>
 <div class="panel hidden" id="nameBox">
@@ -235,7 +236,7 @@ function playStep(st,at){
 }
 function startMusic(){if(mTimer||!ac)return;mTimer=setInterval(sched,40);}
 function sched(){
-  if(!ac||muted)return;
+  if(!ac)return;
   const nw=performance.now()/1000,off=ac.currentTime-nw,on=!paused&&(state==='play'||state==='pick'||state==='dying');
   while(timeOfBeat(mStep/4)<nw+.2){const tw=timeOfBeat(mStep/4);if(on&&musicOn&&tw>=nw-.04)playStep(mStep,tw+off);mStep++;}
 }
@@ -269,9 +270,8 @@ function sfx(f,d,type,v,slide,key){
   g.gain.setValueAtTime(v||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d);
 }
-function setMute(m){muted=m;$('snd').style.opacity=m?.45:1;$('snd').textContent=m?'×':'♪';const b=$('mSnd');if(b)b.textContent=m?'소리 꺼짐 · 눌러서 켜기':'소리 켜짐';}
+function setMute(m){muted=m;const b=$('sfx');if(b)b.textContent=m?'효과음 꺼짐':'효과음 켜짐';}
 setMute(muted);
-$('snd').addEventListener('click',e=>{initAudio();setMute(!muted);e.stopPropagation()});
 
 /* ---------- 상태 ---------- */
 let state='menu',paused=false,time=0,score=0,dispScore=0,kills=0,best=0;
@@ -459,7 +459,6 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();keys[k]=true;
   if(k===' '||k==='shift'){e.preventDefault();if(state==='play')tryDash();else if(state==='over'&&overDelay<=0)startGame();else if(state==='menu')startGame();}
   if(k==='enter'&&(state==='menu'||(state==='over'&&overDelay<=0)))startGame();
-  if(k==='m'){initAudio();setMute(!muted);}
   if(state==='pick'&&(k==='1'||k==='2'||k==='3')&&curPicks[+k-1])choose(curPicks[+k-1]);
   if((k==='p'||k==='escape')&&(state==='play'||paused))setPause(!paused);
   if(k.startsWith('arrow'))e.preventDefault();
@@ -966,7 +965,7 @@ $('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropag
 $('bgm').addEventListener('click',e=>{e.stopPropagation();musicOn=!musicOn;$('bgm').textContent=musicOn?'BGM 켜짐':'BGM 꺼짐';});
 $('resume').addEventListener('click',e=>{e.stopPropagation();setPause(false);});
 $('quit').addEventListener('click',e=>{e.stopPropagation();setPause(false);tut=-1;$('tut').classList.add('off');reset();state='menu';$('hud').classList.add('off');$('lvl').classList.add('off');$('pick').classList.add('hidden');$('menu').classList.remove('hidden');});
-$('mSnd').addEventListener('click',e=>{e.stopPropagation();initAudio();setMute(!muted);});
+$('sfx').addEventListener('click',e=>{e.stopPropagation();setMute(!muted);});
 ['pointerdown','touchend','keydown'].forEach(ev=>addEventListener(ev,()=>initAudio(),{passive:true}));
 $('mTut').addEventListener('click',()=>startTutorial());
 $('tutSkip').addEventListener('click',e=>{e.stopPropagation();endTut();});
