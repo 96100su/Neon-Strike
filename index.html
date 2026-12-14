@@ -352,7 +352,8 @@ function showOver(){
 }
 function hurt(){
   P.hp--;P.inv=1.1;updateHP();
-  combo=Math.floor(combo/2);mult=1+Math.min(9,Math.floor(combo/4));
+  if(combo>=2)popText(P.x,P.y-40*U,'COMBO BREAK',345,15);
+  combo=0;comboT=0;mult=1;
   addShake(16);freeze=.09;flash=.4;flashH=345;
   burst(P.x,P.y,345,34,380*U,3*U,.7);ring(P.x,P.y,180*U,345,.45,4,26);
   sfx(160,.35,'sawtooth',.1,.3);
